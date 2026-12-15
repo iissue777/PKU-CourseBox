@@ -1,0 +1,18 @@
+# Python 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# PyInstaller 构建与本地打包产物（成品 zip 通过 GitHub Release 分发）
+build/
+dist/
+dist_*/
+release/
+*.spec
+
+# 日志与临时文件
+*.log
+*.part
+.DS_Store
+Thumbs.db

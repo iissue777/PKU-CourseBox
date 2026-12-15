@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>燕园课匣 · PKU-CourseBox</title>
+  <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="/static/app_icon.jpg" alt="燕园课匣" class="brand-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <div class="brand-badge" style="display:none;">课匣</div>
+        <div>
+          <div class="brand-title">燕园课匣</div>
+          <div class="brand-sub">PKU-CourseBox</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="courses">
+          <span class="nav-left">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            课程与资料
+          </span>
+        </button>
+        <button class="nav-item" data-tab="tasks">
+          <span class="nav-left">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            下载队列
+          </span>
+          <span id="badge-tasks" class="pill">0</span>
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <span class="nav-left">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            运行日志
+          </span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <span class="nav-left">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            偏好设置
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-label">已归档课件</span>
+            <strong id="stat-files">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">已归档视频</span>
+            <strong id="stat-videos">0</strong>
+          </div>
+        </div>
+        <div id="ffmpeg-indicator" class="status-chip">FFmpeg 检测中...</div>
+        <button id="btn-open-folder" class="btn btn-outline full-width">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          打开本地归档目录
+        </button>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-area">
+      <!-- 顶部栏 -->
+      <header class="topbar">
+        <div class="auth-summary">
+          <span id="auth-dot" class="dot dot-off"></span>
+          <span id="auth-text">未登录北京大学教学网</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-theme-toggle" class="btn btn-icon" title="切换亮色 / 深色主题">
+            <svg id="icon-moon" class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg id="icon-sun" class="ico-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <button id="btn-webview-login" class="btn btn-primary">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            内置窗口登录 IAAA
+          </button>
+          <button id="btn-cookie-modal" class="btn btn-outline">粘贴 Cookie 登录</button>
+          <button id="btn-logout" class="btn btn-ghost hidden">退出会话</button>
+        </div>
+      </header>
+
+      <!-- Session 过期提醒条 -->
+      <div id="session-banner" class="alert-banner hidden">
+        <span>教学网会话已过期，下载队列已自动暂停。请重新登录后继续同步。</span>
+        <button id="btn-relogin" class="btn btn-primary btn-sm">立即重新登录</button>
+      </div>
+
+      <!-- Tab 1: 课程列表与同步 -->
+      <section id="tab-courses" class="tab-panel active">
+        <!-- 1A. 课程总览视图 -->
+        <div id="courses-overview">
+          <div class="panel-header">
+            <div>
+              <h2>已选课程列表</h2>
+              <p class="muted">按学期筛选课程，可整门增量同步，也可进入课程单独或批量挑选 PPT/PDF 课件与教学视频。</p>
+            </div>
+            <div class="toolbar">
+              <button id="btn-refresh-courses" class="btn btn-outline">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                刷新课程
+              </button>
+              <label class="checkbox-inline"><input type="checkbox" id="chk-sync-cw" checked /> 课件</label>
+              <label class="checkbox-inline"><input type="checkbox" id="chk-sync-vid" checked /> 视频</label>
+              <button id="btn-start-sync" class="btn btn-primary">同步本学期已选课程</button>
+            </div>
+          </div>
+
+          <!-- 学期筛选条 -->
+          <div id="term-bar" class="term-bar hidden">
+            <div class="term-left">
+              <label for="term-select" class="term-label">当前学期</label>
+              <select id="term-select" class="select-input"></select>
+              <span id="term-count" class="muted small"></span>
+            </div>
+            <div class="toolbar">
+              <button id="btn-select-term-all" class="btn btn-outline btn-sm">全选本学期</button>
+              <button id="btn-unselect-term-all" class="btn btn-ghost btn-sm">取消全选</button>
+            </div>
+          </div>
+
+          <div id="courses-empty" class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <p class="empty-title">欢迎使用燕园课匣</p>
+            <p class="muted small">请点击右上角「内置窗口登录 IAAA」，登录完成后点击「刷新课程」即可开始同步。</p>
+          </div>
+          <div id="courses-grid" class="courses-grid hidden"></div>
+        </div>
+
+        <!-- 1B. 课程内资源详情视图 -->
+        <div id="course-detail-view" class="hidden">
+          <div class="panel-header">
+            <div class="detail-title-wrap">
+              <button id="btn-back-courses" class="btn btn-outline btn-sm">← 返回课程</button>
+              <div>
+                <h2 id="detail-course-name">课程名称</h2>
+                <p id="detail-course-term" class="muted small">学期</p>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button id="btn-rescan-course" class="btn btn-outline">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                重新扫描资源
+              </button>
+            </div>
+          </div>
+
+          <div class="subtab-bar">
+            <div class="subtabs">
+              <button class="subtab-btn active" data-subtab="courseware">
+                教学课件 <span id="detail-cw-count" class="pill">0</span>
+              </button>
+              <button class="subtab-btn" data-subtab="videos">
+                教学视频回放 <span id="detail-vid-count" class="pill">0</span>
+              </button>
+            </div>
+            <div class="toolbar">
+              <input type="text" id="detail-search" class="search-input" placeholder="搜索课件名或视频标题..." />
+            </div>
+          </div>
+
+          <div class="filter-action-bar">
+            <div id="detail-filters" class="toolbar">
+              <button class="chip-btn active" data-filter="all">所有</button>
+              <button class="chip-btn cw-only-chip" data-filter="pdf">PDF</button>
+              <button class="chip-btn cw-only-chip" data-filter="ppt">PPT</button>
+              <button class="chip-btn cw-only-chip" data-filter="word">Word</button>
+              <button class="chip-btn cw-only-chip" data-filter="other">其他</button>
+              <button class="chip-btn" data-filter="undownloaded">仅未下载</button>
+            </div>
+            <div class="toolbar">
+              <button id="btn-detail-select-all" class="btn btn-outline btn-sm">全选当前列表</button>
+              <button id="btn-detail-clear-sel" class="btn btn-ghost btn-sm">取消勾选</button>
+              <button id="btn-detail-batch-dl" class="btn btn-primary btn-sm">批量下载已选 (0)</button>
+            </div>
+          </div>
+
+          <div id="detail-loading" class="empty-state hidden">
+            <p>正在扫描课程目录树与教学视频回放列表，请稍候...</p>
+          </div>
+          <div id="detail-list" class="resource-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 下载队列 -->
+      <section id="tab-tasks" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>实时下载队列</h2>
+            <p id="queue-summary" class="muted">支持断点续传、并发 HLS 拉流与 FFmpeg 本地极速封装 MP4。</p>
+          </div>
+          <div class="toolbar">
+            <button id="btn-pause-all" class="btn btn-outline">暂停队列</button>
+            <button id="btn-resume-all" class="btn btn-outline hidden">恢复队列</button>
+            <button id="btn-retry-failed" class="btn btn-outline">重试失败项</button>
+            <button id="btn-clear-done" class="btn btn-ghost">清理已完成</button>
+          </div>
+        </div>
+        <div id="tasks-list" class="tasks-list"></div>
+      </section>
+
+      <!-- Tab 3: 运行日志 -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>运行日志</h2>
+            <p class="muted">实时记录扫描、增量跳过、封装与异常告警信息（已同步落盘至 ~/.pku_course_sync/sync.log）。</p>
+          </div>
+        </div>
+        <div id="logs-box" class="logs-box"></div>
+      </section>
+
+      <!-- Tab 4: 偏好设置 -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>偏好设置</h2>
+            <p class="muted">配置本地归档目录、并发限速、MP3 提取与自动索引选项。</p>
+          </div>
+          <button id="btn-save-config" class="btn btn-primary">保存配置</button>
+        </div>
+
+        <form id="config-form" class="settings-card">
+          <div class="form-row">
+            <label>本地归档根目录</label>
+            <input type="text" id="cfg-download-root" />
+          </div>
+          <div class="form-grid-3">
+            <div class="form-row">
+              <label>课件并发数 (1-12)</label>
+              <input type="number" id="cfg-file-conc" min="1" max="12" />
+            </div>
+            <div class="form-row">
+              <label>视频任务并发数 (1-4)</label>
+              <input type="number" id="cfg-vid-conc" min="1" max="4" />
+            </div>
+            <div class="form-row">
+              <label>HLS 分片并发数 (1-16)</label>
+              <input type="number" id="cfg-hls-conc" min="1" max="16" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label>礼貌限速间隔 (毫秒，保护校园网服务器)</label>
+              <input type="number" id="cfg-interval" min="50" max="5000" />
+            </div>
+            <div class="form-row">
+              <label>自定义 FFmpeg 路径（留空自动使用内置/系统版本）</label>
+              <input type="text" id="cfg-ffmpeg" placeholder="留空自动探测" />
+            </div>
+          </div>
+          <div class="switches">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="cfg-skip-existing" /> 开启增量跳过（自动跳过已下载且未变更文件）
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="cfg-extract-mp3" /> 下载视频后自动提取 MP3 音轨（方便 AI 转写笔记）
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="cfg-gen-readme" /> 每门课同步后自动生成 README.md 资料与视频索引
+            </label>
+          </div>
+        </form>
+
+        <div class="disclaimer">
+          <strong>合规与版权声明：</strong>燕园课匣仅用于同步本人已选修课程的个人离线学习备份，不存储明文密码、不绕过任何 DRM 加密或访问权限控制。所有课件与视频版权归北京大学及授课教师所有，请勿二次传播或商用。
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 手动粘贴 Cookie 弹窗 -->
+  <div id="cookie-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>粘贴教学网 Cookie 登录</h3>
+      <p class="muted small">
+        在浏览器打开 <code>course.pku.edu.cn</code> 完成 IAAA 登录后，按 F12 → Network → 任意请求 → 复制 Request Headers 中的 <code>Cookie</code> 字符串粘贴于此。
+      </p>
+      <textarea id="cookie-input" rows="5" placeholder="例如：JSESSIONID=...; s_session_id=...;"></textarea>
+      <div class="modal-actions">
+        <button id="btn-cookie-cancel" class="btn btn-ghost">取消</button>
+        <button id="btn-cookie-submit" class="btn btn-primary">验证并登录</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
