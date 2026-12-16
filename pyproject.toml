@@ -1,5 +1,5 @@
 [project]
-name = "pku-course-sync"
+name = "pku-coursebox"
 version = "0.1.0"
 description = "北京大学教学网（course.pku.edu.cn）课件与教学视频回放增量同步工具"
 requires-python = ">=3.10"

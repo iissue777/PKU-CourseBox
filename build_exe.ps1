@@ -13,38 +13,31 @@ if (-not (Test-Path $VenvPython)) {
     Write-Error "未找到虚拟环境 .venv"
 }
 
-Write-Host "[1/3] 使用 PyInstaller 构建 燕园课匣.exe (带定制图标)..." -ForegroundColor Cyan
+Write-Host "[1/3] 使用 PyInstaller (燕园课匣.spec) 构建 燕园课匣.exe (禁用 UPX 加速冷启动)..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
 if (Test-Path $DistDir) { Remove-Item $DistDir -Recurse -Force }
 
 & $VenvPython -m PyInstaller `
     --noconfirm `
     --clean `
-    --windowed `
-    --name "燕园课匣" `
-    --icon $IconIco `
     --distpath $DistDir `
-    --add-data "web;web" `
-    --collect-all "imageio_ffmpeg" `
-    --collect-all "webview" `
-    --hidden-import "uvicorn.logging" `
-    --hidden-import "uvicorn.loops" `
-    --hidden-import "uvicorn.loops.auto" `
-    --hidden-import "uvicorn.protocols" `
-    --hidden-import "uvicorn.protocols.http" `
-    --hidden-import "uvicorn.protocols.http.auto" `
-    --hidden-import "uvicorn.protocols.websockets" `
-    --hidden-import "uvicorn.protocols.websockets.auto" `
-    --hidden-import "uvicorn.lifespan" `
-    --hidden-import "uvicorn.lifespan.on" `
-    --hidden-import "websockets" `
-    --hidden-import "websockets.legacy" `
-    --hidden-import "websockets.legacy.server" `
-    run_app.py
+    (Join-Path $Root "燕园课匣.spec")
 
-Write-Host "[2/3] 整理绿色免安装目录与使用说明..." -ForegroundColor Cyan
+Write-Host "[2/3] 整理绿色免安装目录、.NET 兼容配置与使用说明..." -ForegroundColor Cyan
 $AppFolder = Join-Path $DistDir "燕园课匣"
 Copy-Item $IconJpg (Join-Path $AppFolder "燕园课匣_图标.jpg") -Force
+
+# 允许 .NET Framework 加载从网络压缩包解压（带 Zone.Identifier 标记）的本地 DLL，
+# 从根源防止从网盘/浏览器下载解压后报 Python.Runtime.Loader.Initialize 错误
+$ExeConfigXml = @"
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <runtime>
+    <loadFromRemoteSources enabled="true" />
+  </runtime>
+</configuration>
+"@
+Set-Content -Path (Join-Path $AppFolder "燕园课匣.exe.config") -Value $ExeConfigXml -Encoding UTF8
 
 $ReadmeTxt = @"
 ============================================================
@@ -54,6 +47,8 @@ $ReadmeTxt = @"
 【使用步骤】
 1. 请先将本压缩包完整解压到任意文件夹（例如 D:\Tools\燕园课匣\）；
 2. 双击文件夹内的「燕园课匣.exe」即可直接启动（无需安装 Python 或 FFmpeg）；
+   ※ 若首次运行弹出“Windows 已保护你的电脑”（因开源个人工具未购买商业代码签名证书），
+      点击「更多信息」→「仍要运行」即可，后续不会再提示。
 3. 点击右上角「内置窗口登录 IAAA」，完成北京大学统一身份认证；
 4. 点击「刷新课程」，按学期筛选课程，可整门增量同步，也可点击
    「挑选课件 / 视频 →」在课程内多选批量下载或单独下载；

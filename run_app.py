@@ -9,21 +9,34 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
-import os
+import json
 import sys
 import threading
 import time
-import webbrowser
 from pathlib import Path
 
-import uvicorn
+DEFAULT_SERVER_PORT = 18765
 
-from pku_sync.config import ConfigManager
-from pku_sync.server.api import AppRuntime, create_app
+
+def _read_configured_port(config_path: Path | None = None) -> int:
+    """用标准库 json 快速读取配置端口，避免桌面冷启动时提前触发 pydantic 导入。"""
+    path = config_path or (Path.home() / ".pku_course_sync" / "config.json")
+    if path.is_file():
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            port = int(raw.get("server_port", DEFAULT_SERVER_PORT))
+            if 1024 <= port <= 65535:
+                return port
+        except Exception:
+            pass
+    return DEFAULT_SERVER_PORT
 
 
 async def _run_cli_sync(cookie_header: str, sync_courseware: bool, sync_videos: bool) -> int:
+    import asyncio
+
+    from pku_sync.server.api import AppRuntime
+
     rt = AppRuntime(desktop_mode=False)
     rt.http.set_cookie_header(cookie_header)
     auth_res = await rt.auth.verify_session()
@@ -78,12 +91,12 @@ def main() -> None:
     parser.add_argument("--no-courseware", action="store_true", help="CLI 模式跳过课件同步")
     parser.add_argument("--no-videos", action="store_true", help="CLI 模式跳过视频同步")
     parser.add_argument("--port", type=int, default=0, help="指定本地服务端口（默认读取配置）")
+    parser.add_argument("--no-splash", action="store_true", help="禁用桌面模式启动过渡窗")
     args = parser.parse_args()
 
-    cfg = ConfigManager().config
-    port = args.port or cfg.server_port
-
     if args.cli:
+        import asyncio
+
         if not args.cookie:
             print("CLI 模式必须通过 --cookie 传入有效会话 Cookie。")
             raise SystemExit(2)
@@ -96,13 +109,21 @@ def main() -> None:
         )
         raise SystemExit(code)
 
+    port = args.port or _read_configured_port()
+
     if args.web:
+        import webbrowser
+
+        import uvicorn
+
+        from pku_sync.server.api import AppRuntime, create_app
+
         rt = AppRuntime(desktop_mode=False)
         app = create_app(rt)
         url = f"http://127.0.0.1:{port}"
 
         def _open_browser() -> None:
-            time.sleep(1.0)
+            time.sleep(0.4)
             webbrowser.open(url)
 
         threading.Thread(target=_open_browser, daemon=True).start()
@@ -110,10 +131,16 @@ def main() -> None:
         uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning", log_config=None)
         return
 
-    # 默认：PyWebView 原生桌面窗口模式
+    # 默认：PyWebView 原生桌面窗口模式（第一时间弹出超轻量 Win32 启动窗）
+    splash = None
+    if not args.no_splash:
+        from pku_sync.desktop.splash import show_splash
+
+        splash = show_splash()
+
     from pku_sync.desktop.window import DesktopLauncher
 
-    launcher = DesktopLauncher(port=port)
+    launcher = DesktopLauncher(port=port, splash=splash)
     launcher.run()
 
 
