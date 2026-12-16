@@ -72,17 +72,16 @@ def generate_course_readme(
             ]
         )
         for item in videos:
-            rel_video = _safe_relative_link(course_dir, Path(item["local_path"]))
-            mp3_cell = "-"
-            if item.get("mp3_path"):
-                rel_mp3 = _safe_relative_link(course_dir, Path(item["mp3_path"]))
-                mp3_cell = f"[MP3]({rel_mp3})"
+            local_str = (item.get("local_path") or "").strip()
+            mp3_str = (item.get("mp3_path") or "").strip()
             section = item.get("section_path") or "教学视频"
-            title = item.get("title") or Path(item["local_path"]).name
+            title = item.get("title") or (Path(local_str).name if local_str else Path(mp3_str).name)
+            video_cell = f"[{title}]({_safe_relative_link(course_dir, Path(local_str))})" if local_str else "-"
+            mp3_cell = f"[MP3]({_safe_relative_link(course_dir, Path(mp3_str))})" if mp3_str else "-"
             size_str = _format_size(int(item.get("file_size") or 0))
             updated = (item.get("updated_at") or "")[:19].replace("T", " ")
             lines.append(
-                f"| {section} | [{title}]({rel_video}) | {mp3_cell} | {size_str} | {updated} |"
+                f"| {section} | {video_cell} | {mp3_cell} | {size_str} | {updated} |"
             )
     else:
         lines.append("_暂无已同步的教学视频。_")

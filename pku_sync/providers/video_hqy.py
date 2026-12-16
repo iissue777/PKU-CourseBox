@@ -199,43 +199,70 @@ class HqyVideoProvider:
             check_session=False,
         )
 
-        stream_type, media_url = self.parse_sub_info_json(sub_resp.text)
+        streams = self.parse_sub_info_all_streams(sub_resp.text)
+        stream_type, media_url = streams[0]
         return item.model_copy(
             update={
                 "stream_type": stream_type,
                 "stream_url": media_url,
+                "extra_streams": streams[1:],
                 "referer_url": loc,
             }
         )
 
-    @staticmethod
-    def parse_sub_info_json(text: str) -> tuple[str, str]:
-        """解析 yjapise sub_info JSON，返回 ('hls' | 'direct', media_url)。"""
+    @classmethod
+    def parse_sub_info_all_streams(cls, text: str) -> list[tuple[str, str]]:
+        """解析 yjapise sub_info JSON 中全部有效回放分段，按顺序返回 [('hls' | 'direct', media_url), ...]。"""
         data = json.loads(text)
         items = data.get("list") or []
         if not items:
             raise RuntimeError("回放详情接口返回空列表（可能该节尚未生成回放）")
 
-        raw_sub_content = items[0].get("sub_content")
-        if isinstance(raw_sub_content, str):
-            sub_content = json.loads(raw_sub_content)
-        elif isinstance(raw_sub_content, dict):
-            sub_content = raw_sub_content
-        else:
-            raise RuntimeError("回放详情缺少 sub_content 字段")
+        streams: list[tuple[str, str]] = []
+        seen_urls: set[str] = set()
+        last_error: str | None = None
 
-        playback = sub_content.get("save_playback") or {}
-        is_m3u8 = str(playback.get("is_m3u8") or "").lower()
-        media_url = str(playback.get("contents") or "").strip()
-        if not media_url:
-            raise RuntimeError("该节课程暂无可用的回放视频地址")
+        for entry in items:
+            raw_sub_content = entry.get("sub_content")
+            if isinstance(raw_sub_content, str):
+                try:
+                    sub_content = json.loads(raw_sub_content)
+                except Exception:
+                    last_error = "回放详情 sub_content JSON 解析失败"
+                    continue
+            elif isinstance(raw_sub_content, dict):
+                sub_content = raw_sub_content
+            else:
+                last_error = "回放详情缺少 sub_content 字段"
+                continue
 
-        if is_m3u8 == "yes" or ".m3u8" in urlparse(media_url).path.lower():
-            return "hls", media_url
-        if urlparse(media_url).path.lower().endswith(".mp4"):
-            return "direct", media_url
+            playback = sub_content.get("save_playback") or {}
+            is_m3u8 = str(playback.get("is_m3u8") or "").lower()
+            media_url = str(playback.get("contents") or "").strip()
+            if not media_url:
+                last_error = "该节课程暂无可用的回放视频地址"
+                continue
+            if media_url in seen_urls:
+                continue
 
-        raise RuntimeError(f"暂不支持的回放媒体格式：{media_url[:120]}")
+            path_lower = urlparse(media_url).path.lower()
+            if is_m3u8 == "yes" or ".m3u8" in path_lower:
+                streams.append(("hls", media_url))
+                seen_urls.add(media_url)
+            elif path_lower.endswith(".mp4"):
+                streams.append(("direct", media_url))
+                seen_urls.add(media_url)
+            else:
+                last_error = f"暂不支持的回放媒体格式：{media_url[:120]}"
+
+        if not streams:
+            raise RuntimeError(last_error or "该节课程暂无可用的回放视频地址")
+        return streams
+
+    @classmethod
+    def parse_sub_info_json(cls, text: str) -> tuple[str, str]:
+        """解析 yjapise sub_info JSON，返回主回放流 ('hls' | 'direct', media_url)。"""
+        return cls.parse_sub_info_all_streams(text)[0]
 
     @classmethod
     def parse_video_list_html(

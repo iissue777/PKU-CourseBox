@@ -17,8 +17,12 @@ import httpx
 
 from pku_sync.engine.file_downloader import TaskCancelledError
 from pku_sync.infra.ffmpeg_helper import (
+    concat_mp3_files,
+    concat_mp4_files,
+    concat_ts_to_mp3,
     concat_ts_to_mp4,
     extract_mp3_audio,
+    extract_mp3_from_local_m3u8,
     resolve_ffmpeg_executable,
 )
 from pku_sync.infra.http_client import PkuHttpClient
@@ -125,6 +129,7 @@ class VideoDownloader:
         segment_concurrency: int = 6,
         skip_existing: bool = True,
         extract_mp3: bool = False,
+        video_mode: str | None = None,
         custom_ffmpeg: str = "",
         video_provider: HqyVideoProvider | None = None,
         on_progress: VideoProgressCallback | None = None,
@@ -134,41 +139,13 @@ class VideoDownloader:
         if item.drm_protected:
             raise DrmProtectedError("该视频受版权加密保护，已按合规策略跳过。")
 
-        if skip_existing and self.db.is_up_to_date(item.item_key):
-            existing = self.db.get_synced_item(item.item_key)
-            local_mp4 = Path(existing["local_path"]) if existing else None
-            mp3_path_str = existing.get("mp3_path") if existing else None
-
-            # 若用户后来开启了提取 MP3，但本地尚无 MP3，则补提一次
-            if extract_mp3 and local_mp4 and local_mp4.exists() and not mp3_path_str:
-                ffmpeg_exe = resolve_ffmpeg_executable(custom_ffmpeg)
-                if ffmpeg_exe:
-                    if on_progress:
-                        on_progress(95, 100, "正在补提 MP3 音频...")
-                    out_mp3 = local_mp4.with_suffix(".mp3")
-                    await extract_mp3_audio(local_mp4, out_mp3, ffmpeg_exe)
-                    mp3_path_str = str(out_mp3)
-                    self.db.upsert_synced_item(
-                        item_key=item.item_key,
-                        course_id=item.course_id,
-                        item_type="video",
-                        title=item.title,
-                        section_path=" / ".join(item.section_path),
-                        source_url=item.stream_url,
-                        local_path=str(local_mp4),
-                        mp3_path=mp3_path_str,
-                        file_size=local_mp4.stat().st_size,
-                        status="completed",
-                    )
-
-            if on_progress:
-                on_progress(100, 100, "已存在，增量跳过")
-            return {
-                "status": "skipped",
-                "local_path": str(local_mp4) if local_mp4 else "",
-                "mp3_path": mp3_path_str,
-                "file_size": int(existing.get("file_size") or 0) if existing else 0,
-            }
+        mode = (
+            video_mode
+            if video_mode in ("mp4_only", "mp3_only", "both")
+            else ("both" if extract_mp3 else "mp4_only")
+        )
+        need_mp4 = mode in ("mp4_only", "both")
+        need_mp3 = mode in ("mp3_only", "both")
 
         safe_title = sanitize_name(item.title, max_length=100, fallback="教学视频")
         if not safe_title.lower().endswith(".mp4"):
@@ -181,9 +158,79 @@ class VideoDownloader:
             item.section_path or ["教学视频"],
             safe_title,
         )
+        target_mp3 = target_mp4.with_suffix(".mp3")
+
+        existing = self.db.get_synced_item(item.item_key)
+        existing_mp4 = (
+            Path(existing["local_path"])
+            if (existing and existing.get("local_path"))
+            else None
+        )
+        existing_mp3 = (
+            Path(existing["mp3_path"])
+            if (existing and existing.get("mp3_path"))
+            else None
+        )
+        has_mp4 = bool(
+            existing
+            and existing.get("status") == "completed"
+            and existing_mp4
+            and existing_mp4.is_file()
+            and existing_mp4.stat().st_size > 0
+        )
+        has_mp3 = bool(
+            existing
+            and existing.get("status") == "completed"
+            and existing_mp3
+            and existing_mp3.is_file()
+            and existing_mp3.stat().st_size > 0
+        )
+
+        if skip_existing:
+            if (not need_mp4 or has_mp4) and (not need_mp3 or has_mp3):
+                if on_progress:
+                    on_progress(100, 100, "已存在，增量跳过")
+                return {
+                    "status": "skipped",
+                    "local_path": str(existing_mp4) if has_mp4 else "",
+                    "mp3_path": str(existing_mp3) if has_mp3 else None,
+                    "file_size": int(existing.get("file_size") or 0) if existing else 0,
+                }
+
+            # 若本地已有完整 MP4 且当前仅缺 MP3，零流量直接从本地 MP4 提取单个完整 MP3
+            if has_mp4 and existing_mp4 and need_mp3 and not has_mp3:
+                ffmpeg_exe = resolve_ffmpeg_executable(custom_ffmpeg)
+                if not ffmpeg_exe:
+                    raise RuntimeError("未检测到可用 FFmpeg，无法提取 MP3 音频。")
+                if on_progress:
+                    on_progress(90, 100, "本地已有 MP4，正在合成单个完整 MP3...")
+                out_mp3 = existing_mp4.with_suffix(".mp3")
+                await extract_mp3_audio(existing_mp4, out_mp3, ffmpeg_exe)
+                final_size = existing_mp4.stat().st_size + out_mp3.stat().st_size
+                self.db.upsert_synced_item(
+                    item_key=item.item_key,
+                    course_id=item.course_id,
+                    item_type="video",
+                    title=item.title,
+                    section_path=" / ".join(item.section_path or ["教学视频"]),
+                    source_url=item.stream_url,
+                    local_path=str(existing_mp4),
+                    mp3_path=str(out_mp3),
+                    file_size=final_size,
+                    status="completed",
+                )
+                if on_progress:
+                    on_progress(100, 100, "MP3 合成完成")
+                return {
+                    "status": "completed",
+                    "local_path": str(existing_mp4),
+                    "mp3_path": str(out_mp3),
+                    "file_size": final_size,
+                }
+
         target_mp4.parent.mkdir(parents=True, exist_ok=True)
 
-        # 若为北大教学网懒加载回放条目，下载前动态解析出真实 m3u8 / mp4 地址
+        # 若为北大教学网懒加载回放条目，下载前动态解析出真实 m3u8 / mp4 地址（含多段回放）
         if item.stream_type == "hqy_lazy":
             if video_provider is None:
                 raise RuntimeError("缺少回放地址解析器，无法解析该课堂实录")
@@ -191,6 +238,125 @@ class VideoDownloader:
                 on_progress(1, 100, "正在解析智云课堂真实视频地址...")
             item = await video_provider.resolve_video_stream(item)
 
+        all_streams: list[tuple[str, str]] = [
+            (item.stream_type, item.stream_url),
+            *list(item.extra_streams or []),
+        ]
+        needs_ffmpeg = (
+            need_mp3
+            or len(all_streams) > 1
+            or any(st != "direct" for st, _ in all_streams)
+        )
+        ffmpeg_exe = resolve_ffmpeg_executable(custom_ffmpeg) if needs_ffmpeg else None
+        if needs_ffmpeg and not ffmpeg_exe:
+            raise RuntimeError("未检测到可用 FFmpeg，无法封装视频或合成 MP3。请在设置中指定 ffmpeg 路径。")
+
+        if len(all_streams) == 1:
+            await self._download_single_stream(
+                item=item,
+                target_mp4=target_mp4,
+                target_mp3=target_mp3,
+                mode=mode,
+                ffmpeg_exe=ffmpeg_exe,
+                segment_concurrency=segment_concurrency,
+                on_progress=on_progress,
+                pause_event=pause_event,
+                cancel_event=cancel_event,
+            )
+        else:
+            assert ffmpeg_exe is not None
+            await self._download_multi_streams(
+                item=item,
+                streams=all_streams,
+                target_mp4=target_mp4,
+                target_mp3=target_mp3,
+                mode=mode,
+                ffmpeg_exe=ffmpeg_exe,
+                segment_concurrency=segment_concurrency,
+                on_progress=on_progress,
+                pause_event=pause_event,
+                cancel_event=cancel_event,
+            )
+
+        saved_mp4 = str(target_mp4) if need_mp4 else (str(existing_mp4) if has_mp4 else "")
+        saved_mp3 = str(target_mp3) if need_mp3 else (str(existing_mp3) if has_mp3 else None)
+        final_size = 0
+        if saved_mp4 and to_long_path(Path(saved_mp4)).exists():
+            final_size += to_long_path(Path(saved_mp4)).stat().st_size
+        if saved_mp3 and to_long_path(Path(saved_mp3)).exists():
+            final_size += to_long_path(Path(saved_mp3)).stat().st_size
+
+        self.db.upsert_synced_item(
+            item_key=item.item_key,
+            course_id=item.course_id,
+            item_type="video",
+            title=item.title,
+            section_path=" / ".join(item.section_path or ["教学视频"]),
+            source_url=item.stream_url,
+            local_path=saved_mp4,
+            mp3_path=saved_mp3,
+            file_size=final_size,
+            status="completed",
+        )
+        if on_progress:
+            done_msg = (
+                "MP3 合成完成"
+                if mode == "mp3_only"
+                else ("MP4 与 MP3 均已完成" if mode == "both" else "视频封装完成")
+            )
+            on_progress(100, 100, done_msg)
+
+        return {
+            "status": "completed",
+            "local_path": saved_mp4,
+            "mp3_path": saved_mp3,
+            "file_size": final_size,
+        }
+
+    async def _download_single_stream(
+        self,
+        *,
+        item: VideoItem,
+        target_mp4: Path,
+        target_mp3: Path,
+        mode: str,
+        ffmpeg_exe: str | None,
+        segment_concurrency: int,
+        on_progress: VideoProgressCallback | None,
+        pause_event: asyncio.Event | None,
+        cancel_event: asyncio.Event | None,
+    ) -> None:
+        if mode == "mp3_only":
+            assert ffmpeg_exe is not None
+            if item.stream_type == "direct":
+                tmp_mp4 = target_mp4.parent / f".tmp_audio_{item.item_key[:12]}.mp4"
+                try:
+                    await self._download_direct_mp4(
+                        item,
+                        tmp_mp4,
+                        on_progress=on_progress,
+                        pause_event=pause_event,
+                        cancel_event=cancel_event,
+                    )
+                    if on_progress:
+                        on_progress(95, 100, "正在合成单个完整 MP3...")
+                    await extract_mp3_audio(tmp_mp4, target_mp3, ffmpeg_exe)
+                finally:
+                    to_long_path(tmp_mp4).unlink(missing_ok=True)
+            else:
+                await self._download_hls_video(
+                    item,
+                    target_mp4,
+                    ffmpeg_exe=ffmpeg_exe,
+                    segment_concurrency=segment_concurrency,
+                    on_progress=on_progress,
+                    pause_event=pause_event,
+                    cancel_event=cancel_event,
+                    output_mp3_only=target_mp3,
+                )
+            return
+
+        # mp4_only 或 both：先产出单个完整 MP4
         if item.stream_type == "direct":
             await self._download_direct_mp4(
                 item,
@@ -200,9 +366,7 @@ class VideoDownloader:
                 cancel_event=cancel_event,
             )
         else:
-            ffmpeg_exe = resolve_ffmpeg_executable(custom_ffmpeg)
-            if not ffmpeg_exe:
-                raise RuntimeError("未检测到可用 FFmpeg，无法封装 HLS 视频。请在设置中指定 ffmpeg 路径。")
+            assert ffmpeg_exe is not None
             await self._download_hls_video(
                 item,
                 target_mp4,
@@ -213,38 +377,100 @@ class VideoDownloader:
                 cancel_event=cancel_event,
             )
 
-        mp3_path_str: str | None = None
-        if extract_mp3:
-            ffmpeg_exe = resolve_ffmpeg_executable(custom_ffmpeg)
-            if ffmpeg_exe:
+        if mode == "both":
+            assert ffmpeg_exe is not None
+            if on_progress:
+                on_progress(95, 100, "正在合成单个完整 MP3 音轨...")
+            await extract_mp3_audio(target_mp4, target_mp3, ffmpeg_exe)
+
+    async def _download_multi_streams(
+        self,
+        *,
+        item: VideoItem,
+        streams: list[tuple[str, str]],
+        target_mp4: Path,
+        target_mp3: Path,
+        mode: str,
+        ffmpeg_exe: str,
+        segment_concurrency: int,
+        on_progress: VideoProgressCallback | None,
+        pause_event: asyncio.Event | None,
+        cancel_event: asyncio.Event | None,
+    ) -> None:
+        """当一节课包含多段回放流时，全部拉取后自动合并为唯一 1 个 MP4 和/或 唯一 1 个 MP3。"""
+        total_parts = len(streams)
+        multi_dir = target_mp4.parent / f".multi_tmp_{item.item_key[:12]}"
+        multi_dir.mkdir(parents=True, exist_ok=True)
+        part_mp4s: list[Path] = []
+        part_mp3s: list[Path] = []
+
+        try:
+            for idx, (st_type, st_url) in enumerate(streams, start=1):
+                sub_item = item.model_copy(
+                    update={
+                        "item_key": f"{item.item_key}_p{idx}",
+                        "stream_type": st_type,
+                        "stream_url": st_url,
+                        "extra_streams": [],
+                    }
+                )
+
+                def _make_sub_progress(part_idx: int) -> VideoProgressCallback | None:
+                    if not on_progress:
+                        return None
+
+                    def _cb(pct: int, _tot: int, msg: str) -> None:
+                        base = int((part_idx - 1) * 90 / total_parts)
+                        span = int(90 / total_parts)
+                        overall = min(92, base + int(pct * span / 100))
+                        on_progress(overall, 100, f"第 {part_idx}/{total_parts} 段 · {msg}")
+
+                    return _cb
+
+                part_mp4 = multi_dir / f"part_{idx:03d}.mp4"
+                part_mp3 = multi_dir / f"part_{idx:03d}.mp3"
+
+                if mode == "mp3_only":
+                    await self._download_single_stream(
+                        item=sub_item,
+                        target_mp4=part_mp4,
+                        target_mp3=part_mp3,
+                        mode="mp3_only",
+                        ffmpeg_exe=ffmpeg_exe,
+                        segment_concurrency=segment_concurrency,
+                        on_progress=_make_sub_progress(idx),
+                        pause_event=pause_event,
+                        cancel_event=cancel_event,
+                    )
+                    part_mp3s.append(part_mp3)
+                else:
+                    await self._download_single_stream(
+                        item=sub_item,
+                        target_mp4=part_mp4,
+                        target_mp3=part_mp3,
+                        mode="mp4_only",
+                        ffmpeg_exe=ffmpeg_exe,
+                        segment_concurrency=segment_concurrency,
+                        on_progress=_make_sub_progress(idx),
+                        pause_event=pause_event,
+                        cancel_event=cancel_event,
+                    )
+                    part_mp4s.append(part_mp4)
+
+            if mode == "mp3_only":
                 if on_progress:
-                    on_progress(95, 100, "正在提取 MP3 音轨...")
-                out_mp3 = target_mp4.with_suffix(".mp3")
-                await extract_mp3_audio(target_mp4, out_mp3, ffmpeg_exe)
-                mp3_path_str = str(out_mp3)
-
-        final_size = to_long_path(target_mp4).stat().st_size
-        self.db.upsert_synced_item(
-            item_key=item.item_key,
-            course_id=item.course_id,
-            item_type="video",
-            title=item.title,
-            section_path=" / ".join(item.section_path or ["教学视频"]),
-            source_url=item.stream_url,
-            local_path=str(target_mp4),
-            mp3_path=mp3_path_str,
-            file_size=final_size,
-            status="completed",
-        )
-        if on_progress:
-            on_progress(100, 100, "已完成")
-
-        return {
-            "status": "completed",
-            "local_path": str(target_mp4),
-            "mp3_path": mp3_path_str,
-            "file_size": final_size,
-        }
+                    on_progress(95, 100, f"正在将 {total_parts} 段音频合并为单个完整 MP3...")
+                await concat_mp3_files(part_mp3s, target_mp3, ffmpeg_exe)
+            else:
+                if on_progress:
+                    on_progress(93, 100, f"正在将 {total_parts} 段视频合并为单个完整 MP4...")
+                await concat_mp4_files(part_mp4s, target_mp4, ffmpeg_exe)
+                if mode == "both":
+                    if on_progress:
+                        on_progress(96, 100, "正在合成单个完整 MP3 音轨...")
+                    await extract_mp3_audio(target_mp4, target_mp3, ffmpeg_exe)
+        finally:
+            shutil.rmtree(multi_dir, ignore_errors=True)
 
     async def _download_direct_mp4(
         self,
@@ -511,6 +737,7 @@ class VideoDownloader:
         on_progress: VideoProgressCallback | None,
         pause_event: asyncio.Event | None,
         cancel_event: asyncio.Event | None,
+        output_mp3_only: Path | None = None,
     ) -> None:
         headers = {"Referer": item.referer_url} if item.referer_url else {}
         if on_progress:
@@ -614,6 +841,27 @@ class VideoDownloader:
                     for i, (url, path) in enumerate(zip(segments, seg_files))
                 )
             )
+            if output_mp3_only is not None:
+                if on_progress:
+                    on_progress(92, 100, "FFmpeg 正在将所有分片合并为单个完整 MP3...")
+                if parsed["aes128_standard"] and key_filename_map:
+                    local_m3u8 = temp_dir / "local.m3u8"
+                    local_m3u8.write_text(
+                        rewrite_local_m3u8(
+                            manifest_text,
+                            [p.name for p in seg_files],
+                            key_filename_map,
+                        ),
+                        encoding="utf-8",
+                    )
+                    await extract_mp3_from_local_m3u8(
+                        local_m3u8, temp_dir, output_mp3_only, ffmpeg_exe
+                    )
+                else:
+                    await concat_ts_to_mp3(seg_files, output_mp3_only, ffmpeg_exe)
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                return
+
             if on_progress:
                 on_progress(92, 100, "FFmpeg 本地极速封装 MP4 中...")
 

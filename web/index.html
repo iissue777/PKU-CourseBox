@@ -111,6 +111,11 @@
               </button>
               <label class="checkbox-inline"><input type="checkbox" id="chk-sync-cw" checked /> 课件</label>
               <label class="checkbox-inline"><input type="checkbox" id="chk-sync-vid" checked /> 视频</label>
+              <div class="mode-segment" data-video-mode-group="overview" title="选择教学视频下载格式">
+                <button type="button" class="mode-btn" data-mode="mp3_only">仅下载MP3</button>
+                <button type="button" class="mode-btn active" data-mode="mp4_only">仅下载MP4</button>
+                <button type="button" class="mode-btn" data-mode="both">全部下载</button>
+              </div>
               <button id="btn-start-sync" class="btn btn-primary">同步本学期已选课程</button>
             </div>
           </div>
@@ -178,6 +183,11 @@
               <button class="chip-btn cw-only-chip" data-filter="word">Word</button>
               <button class="chip-btn cw-only-chip" data-filter="other">其他</button>
               <button class="chip-btn" data-filter="undownloaded">仅未下载</button>
+              <div id="detail-video-mode-bar" class="mode-segment vid-only-chip hidden" data-video-mode-group="detail" title="选择教学视频下载格式">
+                <button type="button" class="mode-btn" data-mode="mp3_only">仅下载MP3</button>
+                <button type="button" class="mode-btn active" data-mode="mp4_only">仅下载MP4</button>
+                <button type="button" class="mode-btn" data-mode="both">全部下载</button>
+              </div>
             </div>
             <div class="toolbar">
               <button id="btn-detail-select-all" class="btn btn-outline btn-sm">全选当前列表</button>
@@ -260,12 +270,35 @@
               <input type="text" id="cfg-ffmpeg" placeholder="留空自动探测" />
             </div>
           </div>
+          <div class="form-row">
+            <label>教学视频下载格式（MP3 会自动将所有分段合并为单个完整 MP3 文件）</label>
+            <div class="mode-radio-group" id="cfg-video-mode-group">
+              <label class="mode-radio-card">
+                <input type="radio" name="cfg-video-mode" value="mp3_only" />
+                <div>
+                  <strong>仅下载MP3</strong>
+                  <span class="muted small">自动合并为单个完整 MP3 音轨，不保留大体积视频文件</span>
+                </div>
+              </label>
+              <label class="mode-radio-card">
+                <input type="radio" name="cfg-video-mode" value="mp4_only" checked />
+                <div>
+                  <strong>仅下载MP4</strong>
+                  <span class="muted small">无损封装高清 MP4 视频回放，不额外生成 MP3</span>
+                </div>
+              </label>
+              <label class="mode-radio-card">
+                <input type="radio" name="cfg-video-mode" value="both" />
+                <div>
+                  <strong>全部下载</strong>
+                  <span class="muted small">同时保存完整 MP4 视频与单个完整 MP3 音轨</span>
+                </div>
+              </label>
+            </div>
+          </div>
           <div class="switches">
             <label class="checkbox-inline">
               <input type="checkbox" id="cfg-skip-existing" /> 开启增量跳过（自动跳过已下载且未变更文件）
-            </label>
-            <label class="checkbox-inline">
-              <input type="checkbox" id="cfg-extract-mp3" /> 下载视频后自动提取 MP3 音轨（方便 AI 转写笔记）
             </label>
             <label class="checkbox-inline">
               <input type="checkbox" id="cfg-gen-readme" /> 每门课同步后自动生成 README.md 资料与视频索引

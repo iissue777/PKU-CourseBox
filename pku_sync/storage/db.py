@@ -126,13 +126,23 @@ class SyncDatabase:
         expected_size: int | None = None,
         expected_etag: str | None = None,
     ) -> bool:
-        """检查条目是否已完整下载且本地文件仍存在。"""
+        """检查条目是否已完整下载且本地文件仍存在（视频条目兼容仅 MP4 / 仅 MP3 / 两者皆有）。"""
         record = self.get_synced_item(item_key)
         if not record or record.get("status") != "completed":
             return False
 
-        local_path = Path(record["local_path"])
-        if not local_path.exists() or local_path.stat().st_size == 0:
+        local_str = (record.get("local_path") or "").strip()
+        local_path = Path(local_str) if local_str else None
+        has_local = bool(local_path and local_path.is_file() and local_path.stat().st_size > 0)
+
+        mp3_str = (record.get("mp3_path") or "").strip()
+        mp3_path = Path(mp3_str) if mp3_str else None
+        has_mp3 = bool(mp3_path and mp3_path.is_file() and mp3_path.stat().st_size > 0)
+
+        if record.get("item_type") == "video":
+            return has_local or has_mp3
+
+        if not has_local or local_path is None:
             return False
 
         if expected_etag and record.get("etag") and record["etag"] != expected_etag:
@@ -170,9 +180,15 @@ class SyncDatabase:
                     title = excluded.title,
                     section_path = excluded.section_path,
                     source_url = excluded.source_url,
-                    local_path = excluded.local_path,
+                    local_path = CASE
+                        WHEN excluded.local_path != '' THEN excluded.local_path
+                        ELSE synced_items.local_path
+                    END,
                     mp3_path = COALESCE(excluded.mp3_path, synced_items.mp3_path),
-                    file_size = excluded.file_size,
+                    file_size = CASE
+                        WHEN excluded.file_size > 0 THEN excluded.file_size
+                        ELSE synced_items.file_size
+                    END,
                     etag = excluded.etag,
                     status = excluded.status,
                     updated_at = excluded.updated_at

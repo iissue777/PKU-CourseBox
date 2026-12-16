@@ -46,10 +46,12 @@ class SyncStartPayload(BaseModel):
     course_ids: list[str] | None = None
     sync_courseware: bool = True
     sync_videos: bool = True
+    video_download_mode: str | None = None
 
 
 class DownloadItemsPayload(BaseModel):
     item_keys: list[str]
+    video_download_mode: str | None = None
 
 
 class ConfigUpdatePayload(BaseModel):
@@ -58,6 +60,7 @@ class ConfigUpdatePayload(BaseModel):
     max_video_concurrency: int | None = None
     hls_segment_concurrency: int | None = None
     request_interval_ms: int | None = None
+    video_download_mode: str | None = None
     extract_mp3: bool | None = None
     generate_readme_index: bool | None = None
     skip_existing: bool | None = None
@@ -214,7 +217,11 @@ def create_app(runtime: AppRuntime | None = None) -> FastAPI:
         if not payload.item_keys:
             raise HTTPException(status_code=400, detail="请至少选择一个课件或视频")
         course = _get_course_or_404(course_id)
-        summary = await rt.scheduler.enqueue_selected_items(course, payload.item_keys)
+        summary = await rt.scheduler.enqueue_selected_items(
+            course,
+            payload.item_keys,
+            video_mode=payload.video_download_mode,
+        )
         return {"ok": True, **summary}
 
     @app.post("/api/sync/start")
@@ -246,6 +253,7 @@ def create_app(runtime: AppRuntime | None = None) -> FastAPI:
             courses,
             sync_courseware=payload.sync_courseware,
             sync_videos=payload.sync_videos,
+            video_mode=payload.video_download_mode,
         )
         return {"ok": True, **summary}
 

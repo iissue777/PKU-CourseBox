@@ -37,6 +37,7 @@ class DownloadTaskRecord:
     message: str = "等待中"
     local_path: str = ""
     mp3_path: str = ""
+    video_mode: str = ""  # "mp4_only" | "mp3_only" | "both"
     payload: CoursewareItem | VideoItem | None = field(default=None, repr=False)
     updated_at: str = field(default_factory=lambda: datetime.now().strftime("%H:%M:%S"))
 
@@ -57,6 +58,7 @@ class DownloadTaskRecord:
             "message": self.message,
             "local_path": self.local_path,
             "mp3_path": self.mp3_path,
+            "video_mode": self.video_mode,
             "updated_at": self.updated_at,
         }
 
@@ -191,14 +193,20 @@ class SyncScheduler:
         *,
         sync_courseware: bool = True,
         sync_videos: bool = True,
+        video_mode: str | None = None,
     ) -> dict[str, int]:
         """扫描所选课程并派发课件与视频下载任务。"""
         queued_files = 0
         queued_videos = 0
+        effective_mode = (
+            video_mode
+            if video_mode in ("mp4_only", "mp3_only", "both")
+            else self.config_mgr.config.video_download_mode
+        )
 
         self.log(
             "info",
-            f"开始扫描 {len(courses)} 门课程（课件={sync_courseware}，视频={sync_videos}）...",
+            f"开始扫描 {len(courses)} 门课程（课件={sync_courseware}，视频={sync_videos}，视频模式={effective_mode}）...",
         )
 
         new_records: list[DownloadTaskRecord] = []
@@ -221,7 +229,7 @@ class SyncScheduler:
                 if sync_videos:
                     v_items = await self.video_provider.fetch_course_videos(course, video_menus)
                     for v in v_items:
-                        rec = self._enqueue_item(v, "video")
+                        rec = self._enqueue_item(v, "video", video_mode=effective_mode)
                         if rec:
                             new_records.append(rec)
                             queued_videos += 1
@@ -273,6 +281,8 @@ class SyncScheduler:
         self,
         item: CoursewareItem | VideoItem,
         item_type: str,
+        *,
+        video_mode: str = "",
     ) -> DownloadTaskRecord | None:
         # 避免同一 item_key 重复入队
         for existing in self.tasks.values():
@@ -293,6 +303,7 @@ class SyncScheduler:
             item_type=item_type,
             title=item.title,
             section_path=" / ".join(item.section_path),
+            video_mode=video_mode if item_type == "video" else "",
             payload=item,
         )
         self.tasks[task_id] = rec
@@ -356,12 +367,18 @@ class SyncScheduler:
                             rec.updated_at = datetime.now().strftime("%H:%M:%S")
                             self._emit("task_update", rec.to_dict())
 
+                        mode = (
+                            rec.video_mode
+                            if rec.video_mode in ("mp4_only", "mp3_only", "both")
+                            else cfg.video_download_mode
+                        )
                         res = await self.video_dl.download(
                             rec.payload,
                             download_root=cfg.download_root,
                             segment_concurrency=cfg.hls_segment_concurrency,
                             skip_existing=cfg.skip_existing,
                             extract_mp3=cfg.extract_mp3,
+                            video_mode=mode,
                             custom_ffmpeg=cfg.ffmpeg_path,
                             video_provider=self.video_provider,
                             on_progress=_on_vid_prog,
@@ -372,7 +389,14 @@ class SyncScheduler:
                         rec.progress = 100
                         rec.local_path = str(res.get("local_path") or "")
                         rec.mp3_path = str(res.get("mp3_path") or "")
-                        rec.message = "增量跳过" if rec.status == "skipped" else "视频封装完成"
+                        if rec.status == "skipped":
+                            rec.message = "增量跳过"
+                        elif mode == "mp3_only":
+                            rec.message = "单个完整 MP3 合成完成"
+                        elif mode == "both":
+                            rec.message = "MP4 与单个完整 MP3 均已完成"
+                        else:
+                            rec.message = "视频封装完成"
 
                 except TaskCancelledError:
                     rec.status = "cancelled"
@@ -447,16 +471,36 @@ class SyncScheduler:
                 }
             )
 
+        from pathlib import Path
+
         v_list = []
         for v in self._scanned_videos.get(course_id, []):
             rec = self.db.get_synced_item(v.item_key)
-            downloaded = self.db.is_up_to_date(v.item_key)
+            local_str = (rec.get("local_path") or "").strip() if rec else ""
+            mp3_str = (rec.get("mp3_path") or "").strip() if rec else ""
+            has_mp4 = bool(
+                rec
+                and rec.get("status") == "completed"
+                and local_str
+                and Path(local_str).is_file()
+                and Path(local_str).stat().st_size > 0
+            )
+            has_mp3 = bool(
+                rec
+                and rec.get("status") == "completed"
+                and mp3_str
+                and Path(mp3_str).is_file()
+                and Path(mp3_str).stat().st_size > 0
+            )
+            downloaded = has_mp4 or has_mp3
             v_list.append(
                 {
                     **v.model_dump(),
                     "downloaded": downloaded,
-                    "local_path": rec["local_path"] if (downloaded and rec) else "",
-                    "mp3_path": rec.get("mp3_path", "") if (downloaded and rec) else "",
+                    "has_mp4": has_mp4,
+                    "has_mp3": has_mp3,
+                    "local_path": local_str if has_mp4 else "",
+                    "mp3_path": mp3_str if has_mp3 else "",
                 }
             )
 
@@ -471,18 +515,29 @@ class SyncScheduler:
         self,
         course: CourseInfo,
         item_keys: list[str],
+        *,
+        video_mode: str | None = None,
     ) -> dict[str, int]:
         """将用户勾选的指定课件或视频（单选或批量多选）加入下载队列。"""
         new_records: list[DownloadTaskRecord] = []
         queued_files = 0
         queued_videos = 0
+        effective_mode = (
+            video_mode
+            if video_mode in ("mp4_only", "mp3_only", "both")
+            else self.config_mgr.config.video_download_mode
+        )
 
         for key in item_keys:
             entry = self._item_index.get(key)
             if not entry:
                 continue
             item_type, payload = entry
-            rec = self._enqueue_item(payload, item_type)
+            rec = self._enqueue_item(
+                payload,
+                item_type,
+                video_mode=effective_mode if item_type == "video" else "",
+            )
             if rec:
                 new_records.append(rec)
                 if item_type == "courseware":

@@ -1,5 +1,6 @@
 const state = {
   desktopMode: false,
+  videoDownloadMode: "mp4_only", // "mp3_only" | "mp4_only" | "both"
   courses: [],
   selectedTerm: "",
   detailCourse: null,
@@ -245,12 +246,58 @@ function updateDetailSubtabUI() {
   document.querySelectorAll(".cw-only-chip").forEach((b) => {
     b.classList.toggle("hidden", !isCw);
   });
+  document.querySelectorAll(".vid-only-chip").forEach((b) => {
+    b.classList.toggle("hidden", isCw);
+  });
   if (!isCw && ["pdf", "ppt", "word", "other"].includes(state.detailFilter)) {
     state.detailFilter = "all";
   }
   document.querySelectorAll("#detail-filters .chip-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.filter === state.detailFilter);
   });
+}
+
+function isVideoSatisfiedForMode(item, mode) {
+  const hasMp4 = Boolean(item.has_mp4);
+  const hasMp3 = Boolean(item.has_mp3);
+  if (mode === "mp3_only") return hasMp3;
+  if (mode === "both") return hasMp4 && hasMp3;
+  return hasMp4;
+}
+
+function formatVideoModeLabel(mode) {
+  if (mode === "mp3_only") return "仅 MP3";
+  if (mode === "both") return "MP4+MP3";
+  return "仅 MP4";
+}
+
+function syncVideoModeUI(mode) {
+  const valid = ["mp3_only", "mp4_only", "both"].includes(mode) ? mode : "mp4_only";
+  state.videoDownloadMode = valid;
+  document.querySelectorAll(".mode-segment .mode-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === valid);
+  });
+  document.querySelectorAll('input[name="cfg-video-mode"]').forEach((radio) => {
+    radio.checked = radio.value === valid;
+  });
+}
+
+async function setVideoDownloadMode(mode, notify = true) {
+  syncVideoModeUI(mode);
+  if (state.detailCourse && state.detailSubtab === "videos") {
+    renderDetailResources();
+  }
+  try {
+    await api("/api/config", {
+      method: "PUT",
+      body: JSON.stringify({ video_download_mode: state.videoDownloadMode }),
+    });
+    if (notify) {
+      showToast(`视频下载模式已切换为：${formatVideoModeLabel(state.videoDownloadMode)}`);
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
 }
 
 function resolveCoursewareCategory(item) {
@@ -272,7 +319,13 @@ function getFilteredDetailItems() {
   const kw = state.detailSearch.trim().toLowerCase();
 
   return raw.filter((item) => {
-    if (state.detailFilter === "undownloaded" && item.downloaded) return false;
+    if (state.detailFilter === "undownloaded") {
+      if (state.detailSubtab === "videos") {
+        if (isVideoSatisfiedForMode(item, state.videoDownloadMode)) return false;
+      } else if (item.downloaded) {
+        return false;
+      }
+    }
     if (
       state.detailSubtab === "courseware" &&
       ["pdf", "ppt", "word", "other"].includes(state.detailFilter)
@@ -332,9 +385,20 @@ function renderDetailResources() {
             item.teacher ? ` · 主讲：${escapeHtml(item.teacher)}` : ""
           }`
         : `目录：${escapeHtml(secText)}`;
-    const statusBadge = item.downloaded
-      ? `<span class="badge-done">已同步</span>`
-      : `<span class="badge-new">未下载</span>`;
+    let statusBadge = `<span class="badge-new">未下载</span>`;
+    if (state.detailSubtab === "videos") {
+      if (item.has_mp4 && item.has_mp3) {
+        statusBadge = `<span class="badge-done">已同步 MP4+MP3</span>`;
+      } else if (item.has_mp4) {
+        statusBadge = `<span class="badge-done">已同步 MP4</span>`;
+      } else if (item.has_mp3) {
+        statusBadge = `<span class="badge-done">已同步 MP3</span>`;
+      } else if (item.downloaded) {
+        statusBadge = `<span class="badge-done">已同步</span>`;
+      }
+    } else if (item.downloaded) {
+      statusBadge = `<span class="badge-done">已同步</span>`;
+    }
 
     row.innerHTML = `
       <div class="resource-left">
@@ -381,7 +445,10 @@ async function downloadSpecificItems(keys) {
       `/api/courses/${encodeURIComponent(state.detailCourse.course_id)}/download-items`,
       {
         method: "POST",
-        body: JSON.stringify({ item_keys: keys }),
+        body: JSON.stringify({
+          item_keys: keys,
+          video_download_mode: state.videoDownloadMode,
+        }),
       }
     );
     showToast(`已加入下载队列：课件 ${res.queued_files} 份，视频 ${res.queued_videos} 节`);
@@ -430,12 +497,19 @@ function renderTasks() {
         ? "err"
         : "";
     const tagLabel = t.item_type === "video" ? "视频" : "课件";
+    const modeTag =
+      t.item_type === "video" && t.video_mode
+        ? `<span class="tag ${t.video_mode === "mp3_only" ? "mp3" : "video"}">${escapeHtml(
+            formatVideoModeLabel(t.video_mode)
+          )}</span>`
+        : "";
     const canCancel = ["queued", "running", "paused"].includes(t.status);
 
     el.innerHTML = `
       <div class="task-top">
         <div>
           <span class="tag ${t.item_type === "video" ? "video" : ""}">${tagLabel}</span>
+          ${modeTag}
           <span class="task-title">${escapeHtml(t.title)}</span>
           <span class="muted small"> · ${escapeHtml(t.course_name)} / ${escapeHtml(t.section_path)}</span>
         </div>
@@ -486,7 +560,8 @@ async function loadConfig() {
   $("cfg-interval").value = cfg.request_interval_ms;
   $("cfg-ffmpeg").value = cfg.ffmpeg_path || "";
   $("cfg-skip-existing").checked = Boolean(cfg.skip_existing);
-  $("cfg-extract-mp3").checked = Boolean(cfg.extract_mp3);
+  const mode = cfg.video_download_mode || (cfg.extract_mp3 ? "both" : "mp4_only");
+  syncVideoModeUI(mode);
   $("cfg-gen-readme").checked = Boolean(cfg.generate_readme_index);
 }
 
@@ -622,6 +697,7 @@ function bindEvents() {
           course_ids: targetIds,
           sync_courseware: $("chk-sync-cw").checked,
           sync_videos: $("chk-sync-vid").checked,
+          video_download_mode: state.videoDownloadMode,
         }),
       });
       showToast(`已入队：课件 ${res.queued_files} 份，视频 ${res.queued_videos} 节`);
@@ -728,7 +804,23 @@ function bindEvents() {
     await api("/api/tasks/clear-finished", { method: "POST" });
   });
 
+  document.querySelectorAll(".mode-segment .mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setVideoDownloadMode(btn.dataset.mode, true);
+    });
+  });
+
+  document.querySelectorAll('input[name="cfg-video-mode"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      if (radio.checked) {
+        syncVideoModeUI(radio.value);
+      }
+    });
+  });
+
   $("btn-save-config").addEventListener("click", async () => {
+    const selectedModeRadio = document.querySelector('input[name="cfg-video-mode"]:checked');
+    const selectedMode = selectedModeRadio ? selectedModeRadio.value : state.videoDownloadMode;
     try {
       await api("/api/config", {
         method: "PUT",
@@ -740,10 +832,11 @@ function bindEvents() {
           request_interval_ms: Number($("cfg-interval").value),
           ffmpeg_path: $("cfg-ffmpeg").value.trim(),
           skip_existing: $("cfg-skip-existing").checked,
-          extract_mp3: $("cfg-extract-mp3").checked,
+          video_download_mode: selectedMode,
           generate_readme_index: $("cfg-gen-readme").checked,
         }),
       });
+      syncVideoModeUI(selectedMode);
       await refreshStatus();
       showToast("配置已保存");
     } catch (e) {

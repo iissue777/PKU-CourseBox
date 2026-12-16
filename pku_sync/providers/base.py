@@ -46,3 +46,4 @@ class VideoItem(BaseModel):
     recorded_at: str = ""
     teacher: str = ""
     drm_protected: bool = False
+    extra_streams: list[tuple[str, str]] = Field(default_factory=list)

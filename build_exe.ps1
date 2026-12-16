@@ -7,7 +7,7 @@ $IconIco = Join-Path $Root "assets\app_icon.ico"
 $IconJpg = Join-Path $Root "assets\燕园课匣_icon.jpg"
 $ReleaseDir = Join-Path $Root "release"
 $DistDir = Join-Path $ReleaseDir "build_out"
-$ZipPath = Join-Path $ReleaseDir "燕园课匣_PKU-CourseBox_v1.0_Win64绿色版.zip"
+$ZipPath = Join-Path $ReleaseDir "燕园课匣_PKU-CourseBox_v1.1.0_Win64绿色版.zip"
 
 if (-not (Test-Path $VenvPython)) {
     Write-Error "未找到虚拟环境 .venv"
@@ -41,7 +41,7 @@ Set-Content -Path (Join-Path $AppFolder "燕园课匣.exe.config") -Value $ExeCo
 
 $ReadmeTxt = @"
 ============================================================
-         燕园课匣 (PKU-CourseBox) v1.0 绿色免安装版
+         燕园课匣 (PKU-CourseBox) v1.1.0 绿色免安装版
 ============================================================
 
 【使用步骤】
@@ -52,8 +52,10 @@ $ReadmeTxt = @"
 3. 点击右上角「内置窗口登录 IAAA」，完成北京大学统一身份认证；
 4. 点击「刷新课程」，按学期筛选课程，可整门增量同步，也可点击
    「挑选课件 / 视频 →」在课程内多选批量下载或单独下载；
-5. 下载后的文件默认保存在：文档\PKU_Courses\<学期>\<课程名>\
-   （可在左侧「偏好设置」中自定义路径、并发数及自动提取 MP3 开关）。
+5. 下载教学视频时可直接勾选【仅下载MP3】【仅下载MP4】【全部下载】：
+   MP3 模式会自动将所有分片/多段流合并为单个完整 MP3 文件，不留分片与冗余视频；
+6. 下载后的文件默认保存在：文档\PKU_Courses\<学期>\<课程名>\
+   （可在左侧「偏好设置」中自定义路径、并发数及默认下载模式）。
 
 【合规与版权声明】
 本工具仅用于同步本人已选修课程的个人离线学习备份，不保存明文密码、

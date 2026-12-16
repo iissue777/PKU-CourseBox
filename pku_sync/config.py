@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from pydantic import BaseModel, Field
+from typing import Literal
 
+from pydantic import BaseModel, Field
 
 APP_DATA_DIR = Path.home() / ".pku_course_sync"
 DEFAULT_DOWNLOAD_DIR = Path.home() / "Documents" / "PKU_Courses"
+
+VideoDownloadMode = Literal["mp4_only", "mp3_only", "both"]
 
 
 class AppConfig(BaseModel):
@@ -42,9 +45,13 @@ class AppConfig(BaseModel):
         le=5000,
         description="礼貌限速：请求最小间隔（毫秒）",
     )
+    video_download_mode: VideoDownloadMode = Field(
+        default="mp4_only",
+        description="教学视频下载模式：mp4_only（仅下载MP4）、mp3_only（仅下载MP3）、both（全部下载）",
+    )
     extract_mp3: bool = Field(
         default=False,
-        description="下载视频后自动提取 MP3 音频（便于 AI 转写笔记）",
+        description="兼容旧字段：是否在下载视频时产出 MP3 音轨",
     )
     generate_readme_index: bool = Field(
         default=False,
@@ -78,6 +85,13 @@ class ConfigManager:
         if self.config_path.exists():
             try:
                 raw = json.loads(self.config_path.read_text(encoding="utf-8"))
+                if isinstance(raw, dict):
+                    if "video_download_mode" not in raw:
+                        raw["video_download_mode"] = (
+                            "both" if raw.get("extract_mp3") else "mp4_only"
+                        )
+                    else:
+                        raw["extract_mp3"] = raw["video_download_mode"] in ("mp3_only", "both")
                 return AppConfig.model_validate(raw)
             except Exception:
                 pass
@@ -100,5 +114,13 @@ class ConfigManager:
 
     def update(self, patch: dict) -> AppConfig:
         merged = self._config.model_dump()
-        merged.update({k: v for k, v in patch.items() if v is not None})
+        clean_patch = {k: v for k, v in patch.items() if v is not None}
+        merged.update(clean_patch)
+
+        # 保持 video_download_mode 与旧字段 extract_mp3 双向同步兼容
+        if "video_download_mode" in clean_patch:
+            merged["extract_mp3"] = merged["video_download_mode"] in ("mp3_only", "both")
+        elif "extract_mp3" in clean_patch:
+            merged["video_download_mode"] = "both" if merged["extract_mp3"] else "mp4_only"
+
         return self.save(AppConfig.model_validate(merged))
