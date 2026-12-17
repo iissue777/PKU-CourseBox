@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>燕园课匣 · PKU-CourseBox — 北京大学教学网课件与课堂回放增量同步工具</title>
+  <meta name="description" content="燕园课匣（PKU-CourseBox）：北京大学教学网 course.pku.edu.cn 课件与课堂回放视频增量同步工具。内置 IAAA 登录、并发 HLS/Range 下载、本地归档与 AI 技能配套，Windows 64 位绿色免安装。" />
+  <meta name="theme-color" content="#9b0014" />
+  <link rel="icon" href="assets/favicon.ico" type="image/x-icon" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="回到顶部">
+        <img class="brand-logo" src="assets/icon.jpg" alt="燕园课匣 Logo" width="34" height="34" />
+        <span class="brand-text">
+          <strong>燕园课匣</strong>
+          <small>PKU-CourseBox</small>
+        </span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="页面导航">
+        <a href="#features">特性</a>
+        <a href="#download">下载安装</a>
+        <a href="#quickstart">快速上手</a>
+        <a href="#skills">AI 技能</a>
+        <a href="#faq">FAQ</a>
+        <a href="#dev">开发</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="切换亮色 / 暗色主题" title="切换主题">
+          <svg class="ico ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="ico ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="gh-link" href="https://github.com/iissue777/PKU-CourseBox" target="_blank" rel="noopener" aria-label="GitHub 仓库">
+          <svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.03 11.03 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.35.78 1.05.78 2.12v3.14c0 .3.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        </a>
+        <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="site-nav">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="hero-decor" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <div class="hero-chip">
+            <span class="dot"></span>
+            北京大学教学网 · 课件与课堂回放增量同步
+          </div>
+          <h1>燕园课匣 <span class="hero-en">PKU-CourseBox</span></h1>
+          <p class="hero-lead">
+            面向北大教学网（<code>course.pku.edu.cn</code>）的 Windows 桌面工具：
+            内置 IAAA 登录，按学期与课程精细挑选课件，6 线程并发下载课堂回放并封装为 MP4，
+            自动归档、断点续传，还能顺手提取 MP3 接入 AI 转写与笔记。
+          </p>
+          <div class="hero-badges" aria-label="技术标签">
+            <span class="badge">Python 3.10+</span>
+            <span class="badge">FastAPI · PyWebView</span>
+            <span class="badge">Windows 64-bit</span>
+            <span class="badge badge-accent">MIT License</span>
+          </div>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://github.com/iissue777/PKU-CourseBox/releases/latest" target="_blank" rel="noopener">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              下载最新绿色版
+            </a>
+            <a class="btn btn-ghost" href="#features">了解核心特性</a>
+          </div>
+          <p class="hero-note">免安装 Python 与 FFmpeg · 解压即用 · 不保存明文密码</p>
+        </div>
+
+        <!-- 纯 CSS/SVG 绘制的示意装饰，非真实截图 -->
+        <div class="hero-visual" aria-hidden="true">
+          <div class="mock-window">
+            <div class="mock-titlebar">
+              <span class="mock-dots"><i></i><i></i><i></i></span>
+              <span class="mock-title">燕园课匣 · 示意界面</span>
+            </div>
+            <div class="mock-body">
+              <div class="mock-side">
+                <span class="mock-side-item active"></span>
+                <span class="mock-side-item"></span>
+                <span class="mock-side-item"></span>
+                <span class="mock-side-item short"></span>
+              </div>
+              <div class="mock-main">
+                <div class="mock-course">
+                  <div class="mock-course-head"><b>学期课程 · 增量同步</b><span class="mock-pill">已选 3</span></div>
+                  <div class="mock-row"><span class="mock-file pdf">PDF</span><span class="mock-line w70"></span><span class="mock-check">✓</span></div>
+                  <div class="mock-row"><span class="mock-file ppt">PPT</span><span class="mock-line w55"></span><span class="mock-check">✓</span></div>
+                  <div class="mock-row"><span class="mock-file vid">MP4</span><span class="mock-line w62"></span><span class="mock-check">✓</span></div>
+                </div>
+                <div class="mock-progress-card">
+                  <div class="mock-progress-top"><span>课堂回放 · 6 线程并发</span><b>72%</b></div>
+                  <div class="mock-bar"><i style="width:72%"></i></div>
+                  <div class="mock-progress-meta"><span>HLS 分片合并 → MP4</span><span>可选提取 MP3</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="visual-glow"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <header class="section-head">
+          <span class="eyebrow">核心特性</span>
+          <h2>为「把课装进电脑」而做的同步工具</h2>
+          <p>从登录、挑选、下载到归档，一条链路在本地完成。</p>
+        </header>
+
+        <div class="card-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>安全 IAAA 内置登录</h3>
+            <p>内置 WebView 原生完成北京大学统一身份认证（兼容二次验证），仅提取内存会话 Cookie，<strong>绝不保存明文密码</strong>；支持会话过期自动暂停与续传。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            </div>
+            <h3>按学期筛选与课程内精细挑选</h3>
+            <p>按学期分组筛选课程，支持整学期批量增量同步；单门课程可按 <strong>所有 / PDF / PPT / Word / 其他 / 仅未下载</strong> 分类筛选，自动探测无后缀课件的真实文件类型，支持多选批量与单文件下载。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+            <h3>回放视频高速下载与本地封装</h3>
+            <p>完整对接 <code>videoList.action</code> 与智云课堂回放接口；优先直连校园网绕过代理限速，支持 6 线程并发拉取 HLS 分片与 4 线程 HTTP Range 分块下载，内置 FFmpeg 本地无损封装为 MP4。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <h3>视频格式三选一 · 自动提取 MP3</h3>
+            <p>支持 <strong>仅下载 MP3 / 仅下载 MP4 / 全部下载</strong> 三种模式；本地已有 MP4 时切换模式可零流量极速提取完整 MP3，方便配合 AI 工具做语音转写与课程笔记。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3>纯净本地归档 · 增量续传</h3>
+            <p>自动清洗课程冗长编号前缀，按 <code>学期 / 课程名 / 栏目</code> 归档；SQLite 记录增量状态，断点续传与 <code>.part</code> 原子写入杜绝损坏文件。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </div>
+            <h3>现代学术风桌面 UI</h3>
+            <p>燕园红 + 暖灰纸感设计，支持亮色 / 暗色主题一键切换，WebSocket 实时网速与任务进度展示，队列与运行日志一目了然。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section section-alt" id="download">
+      <div class="container">
+        <header class="section-head">
+          <span class="eyebrow">下载与安装</span>
+          <h2>绿色免安装，解压就能用</h2>
+          <p>无需安装 Python 或 FFmpeg，全部依赖已打包进 Windows 64 位压缩包。</p>
+        </header>
+
+        <div class="download-layout">
+          <ol class="steps">
+            <li class="step">
+              <span class="step-num">1</span>
+              <div>
+                <h3>下载最新版本</h3>
+                <p>前往 GitHub Releases 下载最新的 Windows 64 位绿色免安装压缩包（约 70 MB）。</p>
+              </div>
+            </li>
+            <li class="step">
+              <span class="step-num">2</span>
+              <div>
+                <h3>完整解压</h3>
+                <p>将压缩包完整解压至任意本地文件夹，保持目录结构不变。</p>
+              </div>
+            </li>
+            <li class="step">
+              <span class="step-num">3</span>
+              <div>
+                <h3>双击运行</h3>
+                <p>运行 <code>燕园课匣.exe</code>，点击右上角「内置窗口登录 IAAA」完成登录，然后刷新课程开始挑选下载。</p>
+              </div>
+            </li>
+          </ol>
+
+          <aside class="release-card" aria-label="最新版本信息">
+            <div class="release-card-head">
+              <img src="assets/icon.jpg" alt="" width="44" height="44" />
+              <div>
+                <strong>燕园课匣 · Windows 64 位</strong>
+                <span class="release-meta" id="release-meta">最新版本见 GitHub Releases</span>
+              </div>
+            </div>
+            <ul class="release-points">
+              <li>系统要求：Windows 10 / 11（64 位）</li>
+              <li>免安装：不写入注册表，删除文件夹即可卸载</li>
+              <li>安全：不保存明文密码，遇受保护流自动跳过</li>
+            </ul>
+            <a class="btn btn-primary btn-block" id="release-download" href="https://github.com/iissue777/PKU-CourseBox/releases/latest" target="_blank" rel="noopener">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              前往 Releases 下载
+            </a>
+            <a class="link-muted" href="https://github.com/iissue777/PKU-CourseBox/releases" target="_blank" rel="noopener">查看全部版本与更新日志 →</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick start -->
+    <section class="section" id="quickstart">
+      <div class="container">
+        <header class="section-head">
+          <span class="eyebrow">快速上手</span>
+          <h2>四步完成第一次同步</h2>
+          <p>登录、刷新、挑选、下载。后续同步只会拉取新增或变更的内容。</p>
+        </header>
+
+        <div class="flow">
+          <div class="flow-item">
+            <span class="flow-index">01</span>
+            <h3>内置登录 IAAA</h3>
+            <p>点击「内置窗口登录 IAAA」，在应用内完成统一身份认证（含二次验证）。会话过期会自动暂停任务，重新登录后续传。</p>
+          </div>
+          <div class="flow-item">
+            <span class="flow-index">02</span>
+            <h3>刷新课程列表</h3>
+            <p>点击「刷新课程」，按学期浏览已选修课程，可整学期批量加入同步队列。</p>
+          </div>
+          <div class="flow-item">
+            <span class="flow-index">03</span>
+            <h3>挑选课件与回放</h3>
+            <p>进入课程后按类型 / 未下载筛选，多选或单文件下载；教学视频可设置仅 MP3、仅 MP4 或全部下载。</p>
+          </div>
+          <div class="flow-item">
+            <span class="flow-index">04</span>
+            <h3>自动归档与续传</h3>
+            <p>文件按 <code>学期 / 课程名 / 栏目</code> 自动归档，SQLite 记录增量状态，再次同步跳过已下载文件。</p>
+          </div>
+        </div>
+
+        <div class="tips">
+          <div class="tip">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <p><strong>校园网优先：</strong>直连校园网时自动绕过代理限速，速度更稳定；下载的视频在本地无损封装，不二次压缩。</p>
+          </div>
+          <div class="tip">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <p><strong>配合 AI 做笔记：</strong>勾选提取 MP3 后，可把音频交给配套的 <a href="#skills"><code>lecture-notes</code></a> 技能离线转写为逐字稿与课堂笔记。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section class="section section-alt" id="skills">
+      <div class="container">
+        <header class="section-head">
+          <span class="eyebrow">AI 技能（可选）</span>
+          <h2>把燕园课匣接入你的 Agent</h2>
+          <p>仓库附带三个可安装到 Qoder / Antigravity 等 Agent 工具的 Skills，每个目录含 <code>SKILL.md</code> 与 <code>scripts/</code>。</p>
+        </header>
+
+        <div class="table-wrap">
+          <table class="skill-table">
+            <thead>
+              <tr>
+                <th>技能</th>
+                <th>作用</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>pku-coursebox</code></td>
+                <td>按需下载 Releases 绿色版并拉起桌面窗口</td>
+                <td>仅 Windows 64 位；登录与下载选择由用户在内置窗口完成，技能不读取也不保存任何凭据</td>
+              </tr>
+              <tr>
+                <td><code>lecture-notes</code></td>
+                <td>课堂录音离线转写（sherpa-onnx + Silero VAD + SenseVoice int8）、分块精修、合并逐字稿与课堂笔记，可选抽帧画面注释</td>
+                <td>跨平台，完全本地离线，无需 API Key</td>
+              </tr>
+              <tr>
+                <td><code>lecture-cloud-archive</code> <span class="tag">个人自用</span></td>
+                <td>打包课堂音视频上传网盘、归档本地文件、同步逐字稿到 NotebookLM</td>
+                <td>依赖本机 gdrive / notebooklm CLI，不随通用包分发</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-col">
+            <h3>方式 A · 手动安装</h3>
+            <ol class="mini-steps">
+              <li>获取 <code>skills/&lt;技能名&gt;/</code> 整个文件夹（clone 本仓库，或运行 <code>python tools/package_skills.py</code> 打包成 zip 后解压）。</li>
+              <li>把 <code>&lt;技能名&gt;/</code> 放入你所用 Agent 的用户级技能目录，例如 Qoder 的 <code>~/.qoder-cn/skills/</code>、Antigravity 的 <code>~/.gemini/config/skills/</code>。</li>
+              <li>重启会话或重载技能列表（Qoder 可用 <code>/skills reload</code>），输入 <code>/&lt;技能名&gt;</code> 即可触发。</li>
+              <li>首次使用先做环境自检，缺环境再安装：</li>
+            </ol>
+            <div class="code-block">
+              <div class="code-head">
+                <span>PowerShell</span>
+                <button class="copy-btn" type="button" data-copy>复制</button>
+              </div>
+              <pre><code>python skills/lecture-notes/scripts/setup.py --check     # 检查依赖与模型（约 170 MB，装在独立 venv 中）
+python skills/lecture-notes/scripts/setup.py --install   # 仅当 ready=false，先征得同意再安装
+python skills/pku-coursebox/scripts/setup.py --check     # 检查绿色版（约 70 MB，仅 Windows 64 位）</code></pre>
+            </div>
+          </div>
+
+          <div class="install-col">
+            <h3>方式 B · 喂给 Agent，让它自己装</h3>
+            <p class="install-desc">把下面的话里 <code>&lt;技能名&gt;</code> 换成 <code>lecture-notes</code> 或 <code>pku-coursebox</code>，直接发给你的 Agent：</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span>给 Agent 的提示词</span>
+                <button class="copy-btn" type="button" data-copy>复制</button>
+              </div>
+              <pre><code>请帮我安装技能 &lt;技能名&gt;。技能来自 GitHub 仓库 https://github.com/iissue777/PKU-CourseBox 的 skills/&lt;技能名&gt;/ 目录（含 SKILL.md 与 scripts/）。
+1. 获取 skills/&lt;技能名&gt;/ 整个目录（git clone 仓库，或按仓库内容逐个下载文件）；
+2. 把它放进你的用户级技能目录（例如 Qoder 的 ~/.qoder-cn/skills/&lt;技能名&gt;/、Antigravity 的 ~/.gemini/config/skills/&lt;技能名&gt;/；不确定时先查你自己的技能目录约定）；
+3. 重载技能列表，确认 /&lt;技能名&gt; 已可用，并告诉我安装路径；
+4. 运行该技能目录下的 scripts/setup.py --check；若报告缺环境，先说明将下载的内容并征得我同意后，再运行 --install。</code></pre>
+            </div>
+            <p class="install-desc">装好后：把一段课堂录音发给 Agent，说「用 lecture-notes 把这段录音转成带时间戳的逐字稿」；或对 Agent 说「用 pku-coursebox 打开燕园课匣」。</p>
+          </div>
+        </div>
+
+        <p class="inline-note">技能数据目录默认 <code>~/.pku-coursebox</code>（含 <code>venv/</code>、<code>models/</code>、<code>app/</code>），可用环境变量 <code>PKU_COURSEBOX_HOME</code> 修改；已有模型可用 <code>PKU_COURSEBOX_MODELS</code> 指向模型目录。</p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container container-narrow">
+        <header class="section-head">
+          <span class="eyebrow">常见问题</span>
+          <h2>你可能想问的</h2>
+        </header>
+
+        <details class="faq-item" open>
+          <summary>运行绿色版需要先安装 Python 或 FFmpeg 吗？</summary>
+          <p>不需要。绿色免安装压缩包已内置运行时与 FFmpeg，解压后双击 <code>燕园课匣.exe</code> 即可使用。</p>
+        </details>
+        <details class="faq-item">
+          <summary>支持 macOS 或 Linux 吗？</summary>
+          <p>桌面绿色版目前仅面向 Windows 64 位。源码中的离线转写技能 <code>lecture-notes</code> 本身跨平台，可单独使用。</p>
+        </details>
+        <details class="faq-item">
+          <summary>会保存我的校园网密码或 Cookie 吗？</summary>
+          <p>不会保存明文密码。登录在应用内置 WebView 中完成，仅在内存中使用会话 Cookie；会话过期时会自动暂停任务，重新登录后可继续续传。</p>
+        </details>
+        <details class="faq-item">
+          <summary>下载的文件保存在哪里？</summary>
+          <p>文件会自动清洗课程冗长编号前缀，并按 <code>学期 / 课程名 / 栏目</code> 的目录结构归档到你选择的本地目录。AI 技能的数据目录默认位于 <code>~/.pku-coursebox</code>。</p>
+        </details>
+        <details class="faq-item">
+          <summary>下载中断了怎么办？会留下损坏文件吗？</summary>
+          <p>不会。工具通过 SQLite 记录增量状态，采用 <code>.part</code> 原子写入与断点续传，中断后再次同步会从断点继续，已完成文件会被跳过。</p>
+        </details>
+        <details class="faq-item">
+          <summary>只想提取音频做转写，可以不下完整视频吗？</summary>
+          <p>可以。视频下载格式支持「仅下载 MP3」「仅下载 MP4」「全部下载」三选一；若本地已有 MP4，切换到 MP3 模式会直接本地提取，不消耗额外流量。</p>
+        </details>
+        <details class="faq-item">
+          <summary>为什么个别视频被跳过或下载失败？</summary>
+          <p>工具不会绕过任何权限控制或 DRM 加密，遇到受保护流会自动跳过；其余情况请检查登录态是否过期或网络是否可达。</p>
+        </details>
+        <details class="faq-item">
+          <summary>如何更新或卸载 AI 技能？</summary>
+          <p>更新：重新 clone 仓库并覆盖 <code>skills/&lt;技能名&gt;/</code> 目录即可。卸载：删除该技能目录，需要时再清理 <code>~/.pku-coursebox</code>。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Dev -->
+    <section class="section section-alt" id="dev">
+      <div class="container">
+        <header class="section-head">
+          <span class="eyebrow">开发与打包</span>
+          <h2>从源码运行、测试与打包</h2>
+          <p>源码基于 Python + FastAPI + PyWebView，前端为零构建的原生 HTML / CSS / JS。</p>
+        </header>
+
+        <div class="dev-grid">
+          <div class="code-block">
+            <div class="code-head">
+              <span>PowerShell · 源码运行与打包</span>
+              <button class="copy-btn" type="button" data-copy>复制</button>
+            </div>
+            <pre><code># 1. 创建虚拟环境并安装依赖
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+
+# 2. 启动原生桌面窗口（默认）
+.\.venv\Scripts\python.exe run_app.py
+
+# 或：以浏览器 WebUI 启动
+.\.venv\Scripts\python.exe run_app.py --web
+
+# 3. 运行单元测试
+.\.venv\Scripts\pytest.exe -v
+
+# 4. 打包 Windows 绿色免安装版压缩包（输出至 release/）
+.\build_exe.ps1</code></pre>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>项目结构</span>
+              <button class="copy-btn" type="button" data-copy>复制</button>
+            </div>
+            <pre><code>PKU-CourseBox/
+├── run_app.py                 # 统一启动入口（桌面窗 / WebUI / CLI）
+├── build_exe.ps1              # 一键打包绿色免安装压缩包脚本
+├── assets/                    # 应用图标（1024px JPG & 多尺寸 ICO）
+├── web/                       # 零构建现代学术风前端（亮/暗色主题）
+├── pku_sync/
+│   ├── config.py              # 配置模型与持久化
+│   ├── infra/                 # 校园网直连 HTTP 客户端、限流器、FFmpeg 封装
+│   ├── providers/             # IAAA 会话校验、Blackboard 课件树、智云课堂回放
+│   ├── engine/                # 断点续传下载器、并发 HLS/Range 下载、任务调度器
+│   ├── storage/               # SQLite 增量状态库、路径清洗与后缀推断
+│   ├── server/                # FastAPI REST API + WebSocket 实时推送
+│   └── desktop/               # PyWebView 原生窗口与内置 IAAA 登录窗
+├── skills/                    # 配套 AI 技能
+├── tools/package_skills.py    # 技能打包脚本（输出 dist_skills/&lt;技能名&gt;.zip）
+└── tests/                     # 16 项自动化单元测试</code></pre>
+          </div>
+        </div>
+
+        <div class="code-block compact">
+          <div class="code-head">
+            <span>PowerShell · 技能打包</span>
+            <button class="copy-btn" type="button" data-copy>复制</button>
+          </div>
+          <pre><code>python tools/package_skills.py                    # 输出 dist_skills/&lt;技能名&gt;.zip（默认不含个人自用技能）
+python tools/package_skills.py --include-personal # 连同 lecture-cloud-archive 一起打包</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Disclaimer -->
+    <section class="section" id="disclaimer">
+      <div class="container container-narrow">
+        <div class="disclaimer-card">
+          <div class="disclaimer-head">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <h2>免责声明与许可</h2>
+          </div>
+          <ul>
+            <li>本工具仅用于同步<strong>本人已选修课程</strong>的个人离线学习备份，不存储明文密码，不绕过任何权限控制或 DRM 加密（遇受保护流自动跳过）。</li>
+            <li>所有教学课件与课堂实录视频版权归北京大学及授课教师所有，请严格遵守学校相关规定，<strong>禁止二次传播或商业用途</strong>。</li>
+            <li>本项目源码基于 <strong>MIT License</strong> 开源。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/icon.jpg" alt="" width="28" height="28" />
+        <span>燕园课匣 · PKU-CourseBox</span>
+      </div>
+      <nav class="footer-links" aria-label="页脚链接">
+        <a href="https://github.com/iissue777/PKU-CourseBox" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/iissue777/PKU-CourseBox/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/iissue777/PKU-CourseBox/issues" target="_blank" rel="noopener">问题反馈</a>
+      </nav>
+      <p class="footer-note">个人学习工具 · 与北京大学官方无关</p>
+    </div>
+  </footer>
+</body>
+</html>
