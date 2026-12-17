@@ -30,12 +30,59 @@
 
 ---
 
-## 🚀 快速使用（绿色免安装版）
+## 🚀 快速开始
 
-1. 前往本仓库右侧 **[Releases](../../releases)** 页面，下载最新版本的 **`燕园课匣_PKU-CourseBox_v1.0_Win64绿色版.zip`**；
+### 1. 桌面应用（绿色免安装版）
+
+1. 前往本仓库右侧 **[Releases](../../releases)** 页面，下载最新版本的 Windows 64 位绿色免安装压缩包；
 2. 将压缩包完整解压至任意本地文件夹（无需安装 Python 或 FFmpeg）；
 3. 双击运行 **`燕园课匣.exe`**；
 4. 点击右上角 **「内置窗口登录 IAAA」** 完成登录 → 点击 **「刷新课程」** → 挑选学期/课程及课件视频即可开始下载。
+
+### 2. AI 技能（可选）
+
+仓库附带三个可安装到支持 Skills 的 Agent 工具（Qoder / Antigravity 等）的技能包，每个目录含 `SKILL.md` 与 `scripts/`：
+
+| 技能 | 作用 | 说明 |
+| --- | --- | --- |
+| `pku-coursebox` | 按需下载 Releases 绿色版并拉起桌面窗口 | 仅 Windows 64 位；登录与下载选择由用户在内置窗口完成，技能不读取也不保存任何凭据 |
+| `lecture-notes` | 课堂录音离线转写（sherpa-onnx + Silero VAD + SenseVoice int8）、分块精修、合并逐字稿与课堂笔记，可选抽帧画面注释 | 跨平台，完全本地离线，无需 API Key |
+| `lecture-cloud-archive` | 打包课堂音视频上传网盘、归档本地文件、同步逐字稿到 NotebookLM | 依赖本机 gdrive / notebooklm CLI，个人自用，不随通用包分发 |
+
+#### 方式 A：手动安装
+
+1. 获取 `skills/<技能名>/` 整个文件夹（clone 或下载本仓库；也可以运行 `python tools/package_skills.py` 打包成 zip 后解压）；
+2. 把 `<技能名>/` 文件夹放进你所用工具的用户级技能目录，例如：
+   - Qoder：`~/.qoder-cn/skills/`（Windows 为 `C:\Users\<用户名>\.qoder-cn\skills\`）
+   - Antigravity：`~/.gemini/config/skills/`
+   - 其他工具：以该工具文档中的 skills 目录为准
+3. 重启会话或重载技能列表（Qoder 可用 `/skills reload`），输入 `/<技能名>` 即可触发；
+4. 首次使用先做环境自检，缺环境再安装：
+
+   ```powershell
+   python skills/lecture-notes/scripts/setup.py --check     # 检查依赖与模型（约 170 MB，装在独立 venv 中）
+   python skills/lecture-notes/scripts/setup.py --install   # 仅当 ready=false，先征得同意再安装
+   python skills/pku-coursebox/scripts/setup.py --check     # 检查绿色版（约 70 MB，仅 Windows 64 位）
+   ```
+
+#### 方式 B：喂给 Agent，让它自己装
+
+把下面这段话里的 `<技能名>` 换成 `lecture-notes` 或 `pku-coursebox`，直接发给你的 Agent：
+
+```text
+请帮我安装技能 <技能名>。技能来自 GitHub 仓库 https://github.com/iissue777/PKU-CourseBox 的 skills/<技能名>/ 目录（含 SKILL.md 与 scripts/）。
+1. 获取 skills/<技能名>/ 整个目录（git clone 仓库，或按仓库内容逐个下载文件）；
+2. 把它放进你的用户级技能目录（例如 Qoder 的 ~/.qoder-cn/skills/<技能名>/、Antigravity 的 ~/.gemini/config/skills/<技能名>/；不确定时先查你自己的技能目录约定）；
+3. 重载技能列表，确认 /<技能名> 已可用，并告诉我安装路径；
+4. 运行该技能目录下的 scripts/setup.py --check；若报告缺环境，先说明将下载的内容并征得我同意后，再运行 --install。
+```
+
+装好后这样跑通第一次：
+
+- `lecture-notes`：把一段课堂录音（MP3/M4A/WAV/MP4 等）发给 Agent，说「用 lecture-notes 把这段录音转成带时间戳的逐字稿」；
+- `pku-coursebox`（仅 Windows 64 位）：对 Agent 说「用 pku-coursebox 打开燕园课匣」，在弹出的窗口里自己完成登录与下载选择。
+
+> `lecture-cloud-archive` 依赖个人 Google Drive / NotebookLM 环境，属于个人自用，不推荐普通用户安装。
 
 ---
 
@@ -77,7 +124,21 @@ PKU-CourseBox/
 │   ├── storage/               # SQLite 增量状态库、路径清洗与后缀推断
 │   ├── server/                # FastAPI REST API + WebSocket 实时推送
 │   └── desktop/               # PyWebView 原生窗口与内置 IAAA 登录窗
+├── skills/                    # 配套 AI 技能（pku-coursebox / lecture-notes / lecture-cloud-archive）
+├── tools/package_skills.py    # 技能打包脚本（输出 dist_skills/<技能名>.zip）
 └── tests/                     # 16 项自动化单元测试
+```
+
+---
+
+## 🧰 技能数据目录与打包
+
+- 技能数据目录默认 `~/.pku-coursebox`（含 `venv/`、`models/`、`app/`），可用环境变量 `PKU_COURSEBOX_HOME` 修改；已有模型可用 `PKU_COURSEBOX_MODELS` 指向模型目录。
+- 打包为可分发归档：
+
+```powershell
+python tools/package_skills.py                    # 输出 dist_skills/<技能名>.zip（默认不含个人自用技能）
+python tools/package_skills.py --include-personal # 连同 lecture-cloud-archive 一起打包
 ```
 
 ---
