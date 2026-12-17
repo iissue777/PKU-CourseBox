@@ -9,6 +9,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-PyWebView-009688?style=flat-square)](https://fastapi.tiangolo.com/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2064--bit-0078D6?style=flat-square)](https://github.com/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线主页-9b0014?style=flat-square&logo=githubpages&logoColor=white)](https://iissue777.github.io/PKU-CourseBox)
 [![License](https://img.shields.io/badge/License-MIT-9B0014?style=flat-square)](#免责声明与许可)
 
 </div>
